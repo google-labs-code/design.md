@@ -16,12 +16,39 @@ import type { CssVarDeclaration, CssVarsEmitterSpec, CssVarsEmitterResult } from
 import type { DesignSystemState, ResolvedDimension } from '../model/spec.js';
 
 /**
+ * Characters allowed in a CSS identifier: ASCII letters, digits, `-`, `_`, and
+ * non-ASCII characters. A token name is written into the stylesheet as part of
+ * a custom property name, so anything else (`;`, `}`, `:`, whitespace, ...)
+ * would end the declaration and add CSS of its own.
+ */
+const VALID_TOKEN_SEGMENT = /^(?:[a-zA-Z0-9_-]|[^\x00-\x7F])+$/;
+
+/**
  * Pure function mapping DesignSystemState → CSS custom property declarations.
  * No side effects.
  */
 export class CssVarsEmitterHandler implements CssVarsEmitterSpec {
   execute(state: DesignSystemState): CssVarsEmitterResult {
     const declarations: CssVarDeclaration[] = [];
+
+    const groups: ReadonlyArray<readonly [string, Iterable<string>]> = [
+      ['colors', state.colors.keys()],
+      ['spacing', state.spacing.keys()],
+      ['rounded', state.rounded.keys()],
+    ];
+    for (const [group, names] of groups) {
+      for (const name of names) {
+        if (!isValidTokenPath(name)) {
+          return {
+            success: false,
+            error: {
+              code: 'INVALID_TOKEN_NAME',
+              message: `Token name "${name}" in ${group} is not a valid CSS identifier for css-vars export (each dot-separated segment may contain only letters, digits, "-" and "_").`,
+            },
+          };
+        }
+      }
+    }
 
     for (const [name, color] of state.colors) {
       declarations.push({
@@ -61,4 +88,8 @@ export class CssVarsEmitterHandler implements CssVarsEmitterSpec {
   private cssSafe(name: string): string {
     return name.replace(/\./g, '-');
   }
+}
+
+function isValidTokenPath(name: string): boolean {
+  return name.split('.').every((segment) => VALID_TOKEN_SEGMENT.test(segment));
 }

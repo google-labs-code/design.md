@@ -38,6 +38,17 @@ describe('export exit code', () => {
     expect(stdout.trim().length).toBeGreaterThan(0);
   });
 
+  it('exits 1 with INVALID_TOKEN_NAME when a css-vars token name is not a CSS identifier', () => {
+    const file = join(dir, 'BAD-NAME.md');
+    writeFileSync(
+      file,
+      '---\ncolors:\n  primary: "#0000ff"\n  "x: 0; } a { color: red } :root { --y": "#ffffff"\n---\n',
+    );
+    const { code, stdout } = run(['export', '--format', 'css-vars', file]);
+    expect(code).toBe(1);
+    expect(stdout).toBe('');
+  });
+
   it('lint still exits 1 on the same source (the validation gate)', () => {
     const { code } = run(['lint', badFile]);
     expect(code).toBe(1);

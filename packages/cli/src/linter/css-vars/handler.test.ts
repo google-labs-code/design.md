@@ -40,6 +40,51 @@ function makeDim(value: number, unit: string): ResolvedDimension {
 describe('CssVarsEmitterHandler', () => {
   const handler = new CssVarsEmitterHandler();
 
+  test('rejects a token name that would break out of the declaration', () => {
+    const state = emptyState({
+      colors: new Map([
+        ['primary', makeColor('#0000FF', 0, 0, 255)],
+        ['x: 0; } a { color: red } :root { --y', makeColor('#FFFFFF', 255, 255, 255)],
+      ]),
+    });
+
+    const result = handler.execute(state);
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.code).toBe('INVALID_TOKEN_NAME');
+  });
+
+  test('rejects invalid names in spacing and rounded too', () => {
+    for (const group of ['spacing', 'rounded'] as const) {
+      const state = emptyState({ [group]: new Map([['a; } b { c: d', makeDim(4, 'px')]]) });
+      const result = handler.execute(state);
+      expect(result.success).toBe(false);
+      if (result.success) continue;
+      expect(result.error.code).toBe('INVALID_TOKEN_NAME');
+    }
+  });
+
+  test('accepts hyphen, underscore, digit-leading, grouped and non-ASCII names', () => {
+    const state = emptyState({
+      colors: new Map([
+        ['on-primary_container', makeColor('#111111', 17, 17, 17)],
+        ['50', makeColor('#222222', 34, 34, 34)],
+        ['background.light', makeColor('#333333', 51, 51, 51)],
+        ['grün', makeColor('#444444', 68, 68, 68)],
+      ]),
+    });
+
+    const result = handler.execute(state);
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.declarations.map((d) => d.name)).toEqual([
+      'color-on-primary_container',
+      'color-50',
+      'color-background-light',
+      'color-grün',
+    ]);
+  });
+
   test('empty state produces valid empty :root block', () => {
     const result = handler.execute(emptyState());
     expect(result.success).toBe(true);
