@@ -28,6 +28,7 @@ export type {
   ResolvedColor,
   ResolvedDimension,
   ResolvedTypography,
+  ResolvedMotion,
   ResolvedValue,
   ComponentDef,
 } from './model/spec.js';
