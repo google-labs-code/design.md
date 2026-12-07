@@ -233,6 +233,7 @@ function phase3() {
     fail('#13 No config files in tarball', 'Skipped — no file list');
     fail('#14 No fixtures in tarball', 'Skipped — no file list');
     fail('#15 Entry point in tarball', 'Skipped — no file list');
+    fail('README.md and LICENSE present in tarball', 'Skipped — no file list');
     return;
   }
 
@@ -263,6 +264,14 @@ function phase3() {
   const hasTypes = fileList.some((f) => f.includes('dist/index.d.ts'));
   check('#15 Entry point present in tarball', hasIndex && hasTypes,
     `index.js: ${hasIndex}, index.d.ts: ${hasTypes}`);
+
+  // README.md and LICENSE live at the repo root and are copied into the
+  // package by the `prepack` script, so the npm page and license ship with
+  // every tarball.
+  const hasReadme = fileList.includes('README.md');
+  const hasLicense = fileList.includes('LICENSE');
+  check('README.md and LICENSE present in tarball', hasReadme && hasLicense,
+    `README.md: ${hasReadme}, LICENSE: ${hasLicense} — is the "prepack" script copying them from the repo root?`);
 }
 
 // ── Phase 4: Consumer smoke test ───────────────────────────────────

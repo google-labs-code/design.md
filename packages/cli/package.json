@@ -46,7 +46,9 @@
     "test": "bun test",
     "lint": "tsc --noEmit --skipLibCheck",
     "spec:gen": "bun run src/linter/spec-gen/generate.ts",
-    "check-package": "bun run scripts/check-package.ts"
+    "check-package": "bun run scripts/check-package.ts",
+    "prepack": "cp ../../README.md ../../LICENSE .",
+    "prepublishOnly": "bun run check-package"
   },
   "dependencies": {
     "citty": "^0.1.6",
