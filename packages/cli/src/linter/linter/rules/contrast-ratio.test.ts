@@ -29,6 +29,16 @@ describe('contrastCheck', () => {
     expect(findings[0]!.message).toMatch(/contrast/);
   });
 
+  it('does not judge a translucent background without a known backdrop', () => {
+    const state = buildState({
+      colors: { surface: '#1a1d21', warn: '#f2b33d', 'warn-tint': '#f2b33d1a' },
+      components: {
+        'alert-tint': { backgroundColor: '{colors.warn-tint}', textColor: '{colors.warn}' },
+      },
+    });
+    expect(contrastCheck(state)).toEqual([]);
+  });
+
   it('returns empty for high contrast pair', () => {
     const state = buildState({
       colors: { black: '#000000', white: '#ffffff' },

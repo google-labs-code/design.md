@@ -33,6 +33,12 @@ export function contrastCheck(state: DesignSystemState): RuleFinding[] {
     const textColor = resolveToColor(textValue);
     if (!bgColor || !textColor) continue;
 
+    // A translucent color's contrast depends on what it is composited over.
+    // The rule has no backdrop for a component, so comparing the raw color
+    // produces false warnings (for example a 10% tint against its own text).
+    // Leave those pairs to manual review instead of guessing a surface.
+    if ((bgColor.a ?? 1) < 1 || (textColor.a ?? 1) < 1) continue;
+
     const ratio = contrastRatio(bgColor, textColor);
     if (ratio < WCAG_AA_MINIMUM) {
       findings.push({
