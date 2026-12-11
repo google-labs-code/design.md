@@ -105,7 +105,7 @@ A DESIGN.md file has two layers:
 1. **YAML Design tokens** — Machine-readable design tokens, delimited by `---` fences at the top of the file or interleaved as fenced ` ```yaml ` code blocks within each `##` section.
 2. **Markdown body** — Human-readable design rationale organized into `##` sections.
 
-The tokens are the normative values. The prose provides context for how to apply them.
+The YAML defines the values of tokens declared in DESIGN.md. The prose explains how to apply them and can point to implementation files using [external references](docs/spec.md#external-references).
 
 ### Token Schema
 
