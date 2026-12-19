@@ -63,10 +63,10 @@ npx @google/design.md lint DESIGN.md
     {
       "severity": "warning",
       "path": "components.button-primary",
-      "message": "textColor (#ffffff) on backgroundColor (#1A1C1E) has contrast ratio 15.42:1 — passes WCAG AA."
+      "message": "textColor (#333333) on backgroundColor (#1a1c1e) has contrast ratio 1.35:1, below WCAG AA minimum of 4.5:1."
     }
   ],
-  "summary": { "errors": 0, "warnings": 1, "infos": 1 }
+  "summary": { "errors": 0, "warnings": 1, "infos": 0 }
 }
 ```
 
@@ -372,7 +372,7 @@ import { lint } from '@google/design.md/linter';
 const report = lint(markdownString);
 
 console.log(report.findings);       // Finding[]
-console.log(report.summary);        // { errors, warnings, info }
+console.log(report.summary);        // { errors, warnings, infos }
 console.log(report.designSystem);   // Parsed DesignSystemState
 ```
 
@@ -382,7 +382,7 @@ DESIGN.md tokens are inspired by the [W3C Design Token Format](https://www.desig
 
 - **Tailwind v3 config (JSON)** — `npx @google/design.md export --format json-tailwind DESIGN.md` — emits a `theme.extend` JSON object for `tailwind.config.js`. `--format tailwind` is a backwards-compatible alias.
 - **Tailwind v4 theme (CSS)** — `npx @google/design.md export --format css-tailwind DESIGN.md` — emits a CSS `@theme { ... }` block using Tailwind v4's CSS-variable token namespaces (`--color-*`, `--font-*`, `--text-*`, `--leading-*`, `--tracking-*`, `--font-weight-*`, `--radius-*`, `--spacing-*`).
-- **DTCG tokens.json** ([W3C Design Tokens Format Module](https://tr.designtokens.org/format/)) — `npx @google/design.md export --format dtcg DESIGN.md`
+- **DTCG tokens.json** ([W3C Design Tokens Format Module](https://www.designtokens.org/tr/2025.10/format/)) — `npx @google/design.md export --format dtcg DESIGN.md`
 
 ## Status
 
