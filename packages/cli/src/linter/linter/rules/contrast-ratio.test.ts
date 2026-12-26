@@ -39,4 +39,45 @@ describe('contrastCheck', () => {
     const contrastWarnings = contrastCheck(state).filter(d => d.message.includes('contrast'));
     expect(contrastWarnings.length).toBe(0);
   });
+
+  it('composites a translucent backgroundColor over the declared surface', () => {
+    const state = buildState({
+      colors: { surface: '#1a1d21', warn: '#f2b33d', 'warn-tint': '#f2b33d1a' },
+      components: {
+        alert: {
+          backgroundColor: '{colors.warn-tint}',
+          textColor: '{colors.warn}',
+        },
+      },
+    });
+    expect(contrastCheck(state)).toEqual([]);
+  });
+
+  it('still warns when a translucent background composite has low contrast', () => {
+    const state = buildState({
+      colors: { surface: '#ffffff', 'dark-tint': '#0000001a' },
+      components: {
+        alert: {
+          backgroundColor: '{colors.dark-tint}',
+          textColor: '#dddddd',
+        },
+      },
+    });
+    const findings = contrastCheck(state);
+    expect(findings.length).toBe(1);
+    expect(findings[0]!.message).toMatch(/contrast ratio/);
+  });
+
+  it('skips translucent backgrounds when no surface is declared', () => {
+    const state = buildState({
+      colors: { warn: '#f2b33d', 'warn-tint': '#f2b33d1a' },
+      components: {
+        alert: {
+          backgroundColor: '{colors.warn-tint}',
+          textColor: '{colors.warn}',
+        },
+      },
+    });
+    expect(contrastCheck(state)).toEqual([]);
+  });
 });
