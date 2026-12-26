@@ -14,30 +14,67 @@
 
 import type { DesignSystemState, ResolvedColor, ResolvedValue } from '../../model/spec.js';
 import { contrastRatio } from '../../model/handler.js';
+import { parseCssColor } from '../../model/color-parser.js';
 import type { RuleDescriptor, RuleFinding } from './types.js';
 
 const WCAG_AA_MINIMUM = 4.5;
 
 /**
+ * Compose a translucent color over an opaque backdrop using standard source-over
+ * alpha blending. Returns null when there is no backdrop to resolve against.
+ */
+function compositeOver(fg: ResolvedColor, backdrop: ResolvedColor | undefined): ResolvedColor | null {
+  const fgAlpha = fg.a ?? 1;
+  if (fgAlpha >= 1) return fg;
+  if (!backdrop) return null;
+  const bgAlpha = backdrop.a ?? 1;
+  const alpha = fgAlpha + bgAlpha * (1 - fgAlpha);
+  if (alpha <= 0) return null;
+  const blend = (front: number, back: number) =>
+    Math.round((front * fgAlpha + back * bgAlpha * (1 - fgAlpha)) / alpha);
+  const blended = parseCssColor(
+    `rgb(${blend(fg.r, backdrop.r)}, ${blend(fg.g, backdrop.g)}, ${blend(fg.b, backdrop.b)})`,
+  );
+  if (!blended) return null;
+  return {
+    type: 'color',
+    hex: blended.hex,
+    r: blended.r,
+    g: blended.g,
+    b: blended.b,
+    luminance: blended.luminance,
+  };
+}
+
+/**
  * WCAG contrast ratio — warns when component backgroundColor/textColor pairs
- * fall below the AA minimum of 4.5:1.
+ * fall below the AA minimum of 4.5:1. Translucent backgrounds (and text) are
+ * composited over the declared surface before computing the ratio; when no
+ * surface is declared the pair cannot be judged and is skipped rather than
+ * producing a false warning.
  */
 export function contrastCheck(state: DesignSystemState): RuleFinding[] {
   const findings: RuleFinding[] = [];
+  const surface = state.colors.get('surface');
   for (const [compName, comp] of state.components) {
     const bgValue = comp.properties.get('backgroundColor');
     const textValue = comp.properties.get('textColor');
     if (!bgValue || !textValue) continue;
 
-    const bgColor = resolveToColor(bgValue);
-    const textColor = resolveToColor(textValue);
-    if (!bgColor || !textColor) continue;
+    const rawBg = resolveToColor(bgValue);
+    const rawText = resolveToColor(textValue);
+    if (!rawBg || !rawText) continue;
 
-    const ratio = contrastRatio(bgColor, textColor);
+    const bg = compositeOver(rawBg, surface);
+    if (!bg) continue;
+    const text = compositeOver(rawText, bg);
+    if (!text) continue;
+
+    const ratio = contrastRatio(bg, text);
     if (ratio < WCAG_AA_MINIMUM) {
       findings.push({
         path: `components.${compName}`,
-        message: `textColor (${textColor.hex}) on backgroundColor (${bgColor.hex}) has contrast ratio ${ratio.toFixed(2)}:1, below WCAG AA minimum of ${WCAG_AA_MINIMUM}:1.`,
+        message: `textColor (${text.hex}) on backgroundColor (${bg.hex}) has contrast ratio ${ratio.toFixed(2)}:1, below WCAG AA minimum of ${WCAG_AA_MINIMUM}:1.`,
       });
     }
   }
